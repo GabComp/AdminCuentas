@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vista previa · Correos de COMAPA Victoria</title>
+    <style>
+        :root { --guinda:#691C32; --dorado:#BC955C; }
+        * { box-sizing: border-box; }
+        body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#eceff1; color:#333; }
+        header { background:var(--guinda); color:#fff; padding:18px 24px; border-bottom:4px solid var(--dorado); }
+        header h1 { margin:0; font-size:20px; }
+        header p { margin:6px 0 0; font-size:13px; opacity:.85; }
+        main { max-width:1280px; margin:0 auto; padding:24px; }
+        .nota { background:#fff8e6; border-left:4px solid var(--dorado); padding:12px 16px; font-size:14px; margin-bottom:24px; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:24px; }
+        .tarjeta { background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+        .tarjeta header { border-bottom:none; padding:12px 16px; }
+        .tarjeta header h2 { margin:0; font-size:15px; }
+        .tarjeta header span { font-size:12px; opacity:.8; }
+        iframe { border:0; width:100%; height:760px; background:#f4f4f4; display:block; }
+        footer { text-align:center; font-size:12px; color:#777; padding:24px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Correos transaccionales · COMAPA Victoria</h1>
+        <p>Remitente: <strong>COMAPA Victoria &lt;no-reply@comapavictoria.app&gt;</strong></p>
+    </header>
+
+    <main>
+        <div class="nota">
+            <strong>Ejemplos de diseño.</strong> El código de registro es de 6 dígitos y vence a los
+            10 minutos. La recuperación envía una <strong>contraseña temporal</strong> de 10 caracteres
+            y un botón para cambiarla. Los datos son ficticios.
+        </div>
+
+        <div class="grid">
+            <section class="tarjeta">
+                <header style="background:#f8f9fa;color:#333;">
+                    <h2>Registro de usuario</h2>
+                    <span>Asunto: “Código de verificación”</span>
+                </header>
+                <iframe src="registro.html" title="Correo de código de verificación"></iframe>
+            </section>
+
+            <section class="tarjeta">
+                <header style="background:#f8f9fa;color:#333;">
+                    <h2>Recuperación de contraseña</h2>
+                    <span>Asunto: “RESTABLECIMIENTO DE CONTRASEÑA”</span>
+                </header>
+                <iframe src="recuperacion.html" title="Correo de recuperación de contraseña"></iframe>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        Vista previa local. Los correos reales se envían por Resend con el mismo HTML.
+    </footer>
+</body>
+</html>

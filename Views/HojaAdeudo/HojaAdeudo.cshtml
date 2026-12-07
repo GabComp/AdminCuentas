@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "Constancia de no Adeudo";
+    ViewData["Title"] = "Constancia de no adeudo";
     ViewData["Description"] = "Requisitos y solicitud en línea de la constancia de no adeudo de COMAPA Victoria.";
     var autenticado = !string.IsNullOrWhiteSpace(Context.Session.GetString("ID_USUARIO"));
 }
@@ -31,7 +31,7 @@
 
 <header class="header">
     <div>
-        <h1>Constancia de no Adeudo</h1>
+        <h1>Constancia de no adeudo</h1>
         <p>Revisa los requisitos, registra tu solicitud y paga en línea para descargar tu constancia.</p>
     </div>
 </header>
@@ -53,7 +53,7 @@
                     <option value="0">Selecciona un número de cuenta</option>
                 </select>
                 <div id="avisoCuentasHoja" class="form-text d-none">
-                    No tienes cuentas vinculadas. Agrega una en "Administrar Cuenta".
+                    No tienes cuentas vinculadas. Agrega una en "Administrar cuenta".
                 </div>
             }
             else
@@ -99,7 +99,7 @@
                 @if (autenticado)
                 {
                     <p class="text-muted mb-2">
-                        La solicitud queda registrada y se concluye en la sucursal con el pago de los derechos e impresión.
+                        Registra tu solicitud y paga en línea para descargar tu constancia. También puedes acudir a la sucursal.
                     </p>
                     <span class="costo-tramite">Costo del trámite: $204.13</span>
 

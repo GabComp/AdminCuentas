@@ -280,6 +280,16 @@ namespace AdministradorDeCuentas.Controllers
                     "No se pudo enviar el código de vinculación a {Correo}: {Mensaje}.",
                     correo,
                     envio.Mensaje);
+
+                _cache.Remove(clave);
+
+                return Json(new
+                {
+                    exito = false,
+                    mensaje = string.IsNullOrWhiteSpace(envio.Mensaje)
+                        ? "No fue posible enviar el código de verificación. Intenta de nuevo."
+                        : envio.Mensaje
+                });
             }
 
             var codigoDepuracion = _entorno.IsDevelopment() ? codigo : null;

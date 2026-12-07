@@ -248,7 +248,7 @@ namespace PrototipoComapa.Controllers
                     (string.IsNullOrWhiteSpace(request.CODIGO) ||
                      string.IsNullOrWhiteSpace(request.CONTRASENIA)))
                 {
-                    return ErrorGenerico("El código y la nueva contraseña son requeridos.");
+                    return ErrorGenerico("La contraseña temporal y la nueva contraseña son requeridas.");
                 }
 
                 if (accion is "ALTA" or "ACT")
@@ -452,6 +452,16 @@ namespace PrototipoComapa.Controllers
                     "No se pudo enviar el código de verificación a {Correo}: {Mensaje}.",
                     correo,
                     envio.Mensaje);
+
+                _cache.Remove(claveOtp);
+
+                return Json(new
+                {
+                    exito = false,
+                    mensaje = string.IsNullOrWhiteSpace(envio.Mensaje)
+                        ? "No fue posible enviar el código de verificación. Intenta de nuevo."
+                        : envio.Mensaje
+                });
             }
 
             // En desarrollo se expone el código para poder probar el flujo sin SMTP.
@@ -467,7 +477,9 @@ namespace PrototipoComapa.Controllers
 
         [HttpPost]
         [EnableRateLimiting("restablecimiento")]
-        public async Task<JsonResult> Restablecimiento([FromBody] EnivoCorreoRequest? userRequest)
+        public async Task<JsonResult> Restablecimiento(
+            [FromBody] EnivoCorreoRequest? userRequest,
+            CancellationToken cancellationToken)
         {
             var user = userRequest?.UserDatos;
 
@@ -483,142 +495,77 @@ namespace PrototipoComapa.Controllers
                 return Json(new { exito = false, mensaje = "El correo electrónico no es válido." });
             }
 
-            // El captcha del navegador es cosmético. La protección real es el
-            // rate limit por IP y la validación del lado servidor.
             try
             {
-                    const string caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-                    const int longitud = 10;
-                    var resultado = new StringBuilder(longitud);
+                var solicitud = new UsuarioWebRegistroRequest
+                {
+                    ACCION = "CORR",
+                    USUARIO = user.USUARIO,
+                    CONTRASENIA = string.Empty,
+                    CORREO_ELECTRONICO = user.CORREO_ELECTRONICO,
+                    TELEFONO_CEL = user.TELEFONO_CEL,
+                    MOTIVO_BAJA = user.MOTIVO_BAJA,
+                    ID_USUARIO = user.ID_USUARIO,
+                    CODIGO = user.CODIGO
+                };
 
-                    for (var i = 0; i < longitud; i++)
-                    {
-                        resultado.Append(caracteres[RandomNumberGenerator.GetInt32(caracteres.Length)]);
-                    }
+                // 1) Validar que el correo corresponda a un usuario, sin cambiar la contraseña.
+                var (valido, datos, error) = await EjecutarUsuarioWebAsync(solicitud, cancellationToken);
+                var estado = datos.FirstOrDefault()?.mensaje;
+                var usuario = (datos.FirstOrDefault()?.mensaje2 ?? string.Empty).Trim().ToUpperInvariant();
 
-                    user.CONTRASENIA = resultado.ToString();
-                    // La acción la decide el servidor; nunca el cliente.
-                    user.ACCION = "CORR";
-
-                    // Crear la solicitud para la API externa
-                    var apiRequest = new ApiRequest
-                    {
-                        Application = "LoginServicios",
-                        TransactionList = new List<TransactionRequest>
-                        {
-                            new TransactionRequest
-                            {
-                                TransactionName = "UsuarioWeb",
-                                TransactionError = "",
-                                TransactionLog = true,
-                                TransactionAttributes = new UsuarioWebRegistroRequest
-                                {
-                                    ACCION = user.ACCION,
-                                    USUARIO = user.USUARIO,
-                                    CONTRASENIA = user.CONTRASENIA,
-                                    CORREO_ELECTRONICO = user.CORREO_ELECTRONICO,
-                                    TELEFONO_CEL = user.TELEFONO_CEL,
-                                    MOTIVO_BAJA = user.MOTIVO_BAJA,
-                                    ID_USUARIO = user.ID_USUARIO,
-                                    CODIGO = user.CODIGO
-                                }
-                            }
-                        }
-                    };
-
-                    var json = JsonSerializer.Serialize(apiRequest);
-                    using var content = new StringContent(json, Encoding.UTF8, "application/json");
-                    using var response = await _ApiClient.PostAsync("API/Transaction", content);
-                    var responseContent = await response.Content.ReadAsStringAsync();
-
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        _logger.LogWarning(
-                            "La API de restablecimiento respondió {StatusCode}.",
-                            (int)response.StatusCode);
-
-                        return RestablecimientoGenerico();
-                    }
-
-                    var apiResponse = JsonSerializer.Deserialize<ApiResponse>(responseContent);
-
-                    if (apiResponse is null)
-                    {
-                        _logger.LogWarning("La API de restablecimiento devolvió una respuesta vacía o inválida.");
-                        return RestablecimientoGenerico();
-                    }
-
-                    if (apiResponse.ResponseCode != 1)
-                    {
-                        _logger.LogWarning(
-                            "La API de restablecimiento rechazó la solicitud: {Mensaje}.",
-                            apiResponse.ResponseMessage);
-
-                        return RestablecimientoGenerico();
-                    }
-
-                    if (apiResponse.TransactionResponses is null ||
-                        apiResponse.TransactionResponses.Count == 0)
-                    {
-                        return RestablecimientoGenerico();
-                    }
-
-                    var transaction = apiResponse.TransactionResponses[0];
-
-                    if (transaction.TransactionStatus != 1)
-                    {
-                        _logger.LogWarning(
-                            "El restablecimiento falló: {Mensaje}.",
-                            transaction.TransactionMessage);
-
-                        return RestablecimientoGenerico();
-                    }
-
-                    var datos = transaction.TransactionResults ?? new List<objReponse>();
-
-                    if (datos.Count == 0)
-                    {
-                        _logger.LogWarning("El restablecimiento no devolvió datos de usuario.");
-                        return RestablecimientoGenerico();
-                    }
-
-                    user.USUARIO = (datos[0].mensaje2 ?? string.Empty).ToUpperInvariant();
-
-                    if (!string.Equals(datos[0].mensaje, "OK", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _logger.LogWarning(
-                            "El restablecimiento devolvió un estado no exitoso: {Estado}.",
-                            datos[0].mensaje);
-
-                        return RestablecimientoGenerico();
-                    }
-                    if (string.IsNullOrWhiteSpace(user.CONTRASENIA))
-                    {
-                        _logger.LogWarning("No se generó la contraseña temporal.");
-                        return RestablecimientoGenerico();
-                    }
-
-                    var basePublica = _configuration["Portal:PublicBaseUrl"]?.TrimEnd('/');
-                    var urlCambio = string.IsNullOrWhiteSpace(basePublica)
-                        ? Url.Action("CambioContrasenia", "Home", null, Request.Scheme)
-                        : $"{basePublica}/Home/CambioContrasenia";
-
-                    var envio = await _emailService.SendEmailAsync(
-                        correoDestino: user.CORREO_ELECTRONICO.Trim(),
-                        asunto: "RESTABLECIMIENTO DE CONTRASEÑA",
-                        mensajeCuerpo: EmailTemplates.Restablecimiento(
-                            user.USUARIO,
-                            user.CONTRASENIA,
-                            urlCambio ?? string.Empty));
-
-                    if (!envio.Exito)
-                    {
-                        _logger.LogWarning(
-                            "No se pudo enviar el correo de restablecimiento: {Mensaje}.",
-                            envio.Mensaje);
-                    }
+                if (!valido || datos.Count == 0 ||
+                    !string.Equals(estado, "OK", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogWarning(
+                        "El restablecimiento no pudo validar al usuario: {Error}.",
+                        error ?? estado);
 
                     return RestablecimientoGenerico();
+                }
+
+                if (string.IsNullOrWhiteSpace(usuario))
+                {
+                    _logger.LogWarning("El restablecimiento no devolvió el usuario.");
+                    return RestablecimientoGenerico();
+                }
+
+                // 2) Enviar primero el correo. Si falla, la contraseña actual queda intacta.
+                var claveTemporal = GenerarClaveTemporal();
+                var basePublica = _configuration["Portal:PublicBaseUrl"]?.TrimEnd('/');
+                var urlCambio = string.IsNullOrWhiteSpace(basePublica)
+                    ? Url.Action("CambioContrasenia", "Home", null, Request.Scheme)
+                    : $"{basePublica}/Home/CambioContrasenia";
+
+                var envio = await _emailService.SendEmailAsync(
+                    correoDestino: user.CORREO_ELECTRONICO.Trim(),
+                    asunto: "RESTABLECIMIENTO DE CONTRASEÑA",
+                    mensajeCuerpo: EmailTemplates.Restablecimiento(
+                        usuario,
+                        claveTemporal,
+                        urlCambio ?? string.Empty));
+
+                if (!envio.Exito)
+                {
+                    _logger.LogWarning(
+                        "No se pudo enviar el correo de restablecimiento: {Mensaje}.",
+                        envio.Mensaje);
+
+                    return RestablecimientoGenerico();
+                }
+
+                // 3) Aplicar la contraseña temporal solo después de enviar el correo.
+                solicitud.CONTRASENIA = claveTemporal;
+                var (aplicado, _, errorAplicar) = await EjecutarUsuarioWebAsync(solicitud, cancellationToken);
+
+                if (!aplicado)
+                {
+                    _logger.LogWarning(
+                        "No se pudo aplicar la contraseña temporal: {Error}.",
+                        errorAplicar);
+                }
+
+                return RestablecimientoGenerico();
             }
             catch (Exception ex)
             {
@@ -626,7 +573,74 @@ namespace PrototipoComapa.Controllers
                 return RestablecimientoGenerico();
             }
         }
-        
+
+        private async Task<(bool Exito, List<objReponse> Datos, string? Error)> EjecutarUsuarioWebAsync(
+            UsuarioWebRegistroRequest atributos,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var apiRequest = new ApiRequest
+                {
+                    Application = "LoginServicios",
+                    TransactionList = new List<TransactionRequest>
+                    {
+                        new TransactionRequest
+                        {
+                            TransactionName = "UsuarioWeb",
+                            TransactionError = "",
+                            TransactionLog = true,
+                            TransactionAttributes = atributos
+                        }
+                    }
+                };
+
+                var json = JsonSerializer.Serialize(apiRequest);
+                using var content = new StringContent(json, Encoding.UTF8, "application/json");
+                using var response = await _ApiClient.PostAsync("API/Transaction", content, cancellationToken);
+                var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return (false, new List<objReponse>(), $"HTTP {(int)response.StatusCode}");
+                }
+
+                var apiResponse = JsonSerializer.Deserialize<ApiResponse>(responseContent);
+
+                if (apiResponse is null || apiResponse.ResponseCode != 1)
+                {
+                    return (false, new List<objReponse>(), apiResponse?.ResponseMessage ?? "Respuesta inválida");
+                }
+
+                var transaction = apiResponse.TransactionResponses?.FirstOrDefault();
+
+                if (transaction is null || transaction.TransactionStatus != 1)
+                {
+                    return (false, new List<objReponse>(), transaction?.TransactionMessage ?? "Transacción fallida");
+                }
+
+                return (true, transaction.TransactionResults ?? new List<objReponse>(), null);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al ejecutar UsuarioWeb para el restablecimiento.");
+                return (false, new List<objReponse>(), "Error de comunicación");
+            }
+        }
+
+        private static string GenerarClaveTemporal()
+        {
+            const string caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+            const int longitud = 10;
+            var resultado = new StringBuilder(longitud);
+
+            for (var i = 0; i < longitud; i++)
+            {
+                resultado.Append(caracteres[RandomNumberGenerator.GetInt32(caracteres.Length)]);
+            }
+
+            return resultado.ToString();
+        }
         private static string NormalizarCorreo(string correo) =>
             (correo ?? string.Empty).Trim().ToLowerInvariant();
 

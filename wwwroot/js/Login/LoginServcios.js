@@ -1,4 +1,4 @@
-﻿//Login
+//Login
 let TxtUser = $("#TxtUser");
 //let TxtCorreolog = $("#TxtCorreolog");
 let TxtPass = $("#TxtPass");
@@ -59,16 +59,16 @@ function validarDatosLogin(user, pass) {
     //primero revisamos que se cumpla cada uno por separado para que encaso de que no detener la funcion y retornar el error de acuerdo al dato erroneo
     const regexMail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const regexName = /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/;
-    if (!user.trim()) return 'El Usuario es requerido';
+    if (!user.trim()) return 'El usuario es requerido.';
     if (/\s/.test(user)) {
         return 'No se permiten espacios en el nombre de usuario o correo.';
     }
-    if (!pass.trim()) return 'La contraseñia es requerido';
+    if (!pass.trim()) return 'La contraseña es requerida.';
     
     if (user.includes("@")) {
         if (!regexMail.test(user)) return 'El formato del correo es incorrecto';
     } else {
-        if (!regexName.test(user)) return 'El Nombre debe contener solo letras';
+        if (!regexName.test(user)) return 'El nombre debe contener solo letras.';
     }
     
     //finalmente nos aseguramos que todo este bien para retonar un exito 
@@ -93,7 +93,7 @@ function Login() {
             if (!data || !data.exito || !data.datos || data.datos.length === 0) {
                 Swal.fire({
                     title: "ERROR!!",
-                    text: (data && data.mensaje) || 'Revise su usuario y contraseña',
+                    text: (data && data.mensaje) || 'Revisa tu usuario y contraseña.',
                     icon: "error"
                 });
                 return;
@@ -106,11 +106,11 @@ function Login() {
                 window.location.href = '/Home/Menu';
                 ConsultarCuentasUsuario();
             } else {
-                Swal.fire({ title: "ERROR!!", text: `Revise su usuario y contraseña`, icon: "error" });
+                Swal.fire({ title: "ERROR!!", text: `Revisa tu usuario y contraseña.`, icon: "error" });
             }
         },
         error: function () {
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR EN EL SERVICIO AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 };
@@ -130,7 +130,7 @@ function ConsultarCuentasUsuario() {
             }
         },
         error: function () {
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 };
@@ -150,7 +150,7 @@ function CerrarSesion() {
             //}
         },
         error: function () {
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 };

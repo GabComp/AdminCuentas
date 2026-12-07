@@ -15,18 +15,22 @@ namespace PrototipoComapa.Utilerias
     public sealed class EmailService
     {
         private const string ResendEndpoint = "https://api.resend.com/emails";
+        private const string LogoContentId = "logo-comapa";
 
         private readonly IConfiguration _configuration;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IWebHostEnvironment _environment;
         private readonly ILogger<EmailService> _logger;
 
         public EmailService(
             IConfiguration configuration,
             IHttpClientFactory httpClientFactory,
+            IWebHostEnvironment environment,
             ILogger<EmailService> logger)
         {
             _configuration = configuration;
             _httpClientFactory = httpClientFactory;
+            _environment = environment;
             _logger = logger;
         }
 
@@ -80,15 +84,33 @@ namespace PrototipoComapa.Utilerias
                 var cliente = _httpClientFactory.CreateClient("Resend");
                 cliente.Timeout = TimeSpan.FromSeconds(20);
 
+                var logo = CargarLogo();
+
+                var payload = new Dictionary<string, object?>
+                {
+                    ["from"] = remitente,
+                    ["to"] = new[] { correoDestino },
+                    ["subject"] = asunto,
+                    ["html"] = mensajeCuerpo
+                };
+
+                if (logo is not null)
+                {
+                    payload["attachments"] = new object[]
+                    {
+                        new
+                        {
+                            filename = "logo-comapa.png",
+                            content = Convert.ToBase64String(logo),
+                            content_type = "image/png",
+                            content_id = LogoContentId
+                        }
+                    };
+                }
+
                 using var solicitud = new HttpRequestMessage(HttpMethod.Post, ResendEndpoint)
                 {
-                    Content = JsonContent.Create(new
-                    {
-                        from = remitente,
-                        to = new[] { correoDestino },
-                        subject = asunto,
-                        html = mensajeCuerpo
-                    })
+                    Content = JsonContent.Create(payload)
                 };
 
                 solicitud.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
@@ -156,7 +178,24 @@ namespace PrototipoComapa.Utilerias
                 mensaje.From.Add(MailboxAddress.Parse(direccionRemitente));
                 mensaje.To.Add(MailboxAddress.Parse(correoDestino));
                 mensaje.Subject = asunto;
-                mensaje.Body = new BodyBuilder { HtmlBody = mensajeCuerpo }.ToMessageBody();
+
+                var constructor = new BodyBuilder { HtmlBody = mensajeCuerpo };
+                var logo = CargarLogo();
+
+                if (logo is not null)
+                {
+                    var recurso = new MimePart("image", "png")
+                    {
+                        Content = new MimeContent(new MemoryStream(logo)),
+                        ContentId = LogoContentId,
+                        ContentDisposition = new ContentDisposition("inline"),
+                        ContentTransferEncoding = ContentEncoding.Base64
+                    };
+
+                    constructor.LinkedResources.Add(recurso);
+                }
+
+                mensaje.Body = constructor.ToMessageBody();
 
                 var opcionesSeguridad = usarSsl
                     ? SecureSocketOptions.Auto
@@ -187,6 +226,34 @@ namespace PrototipoComapa.Utilerias
             {
                 _logger.LogError(ex, "Error inesperado al enviar el correo.");
                 return (false, "No fue posible enviar el correo. Intenta de nuevo más tarde.");
+            }
+        }
+
+        private byte[]? CargarLogo()
+        {
+            try
+            {
+                var raiz = _environment.WebRootPath;
+
+                if (string.IsNullOrWhiteSpace(raiz))
+                {
+                    raiz = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+                }
+
+                var ruta = Path.Combine(raiz, "img", "logo-comapa.png");
+
+                if (!File.Exists(ruta))
+                {
+                    _logger.LogWarning("No se encontró el logotipo para los correos: {Ruta}", ruta);
+                    return null;
+                }
+
+                return File.ReadAllBytes(ruta);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudo leer el logotipo para los correos.");
+                return null;
             }
         }
 

@@ -112,22 +112,22 @@ function validarDatos(Usuario, PassW, PassWConfirm, Mail, MailConfirm, Tel) {
     const regexTel = /^\d{10}$/;
     const regexName = /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/;
 
-    if (!Usuario.trim()) return 'El Usuario es requerido';
+    if (!Usuario.trim()) return 'El usuario es requerido.';
     if (/\s/.test(Usuario)) return 'No se permiten espacios en el nombre de usuario.';
     if (!PassW.trim()) return 'La contraseña es requerida';
     if (!PassWConfirm.trim()) return 'La confirmación de la contraseña es requerida';
-    if (!Mail.trim()) return 'El Correo es requerido';
-    if (!MailConfirm.trim()) return 'Confirmar el Correo es requerido';
+    if (!Mail.trim()) return 'El correo es requerido.';
+    if (!MailConfirm.trim()) return 'La confirmación del correo es requerida.';
     if (!Tel.trim()) return 'El teléfono es requerido';
 
-    if (!regexPass.test(PassW)) return 'Ingrese una contraseña con mínimo 8 caracteres, 1 letra y 1 número';
-    if (!regexPass.test(PassWConfirm)) return 'Ingrese una contraseña con mínimo 8 caracteres, 1 letra y 1 número';
-    if (!regexMail.test(Mail)) return 'Ingrese un correo válido';
-    if (!regexMail.test(MailConfirm)) return 'Ingrese un correo válido';
-    if (!regexName.test(Usuario)) return 'El nombre debe contener solo letras';
+    if (!regexPass.test(PassW)) return 'Ingresa una contraseña con mínimo 8 caracteres, 1 letra y 1 número.';
+    if (!regexPass.test(PassWConfirm)) return 'Ingresa una contraseña con mínimo 8 caracteres, 1 letra y 1 número.';
+    if (!regexMail.test(Mail)) return 'Ingresa un correo válido.';
+    if (!regexMail.test(MailConfirm)) return 'Ingresa un correo válido.';
+    if (!regexName.test(Usuario)) return 'El nombre debe contener solo letras.';
     if (Mail !== MailConfirm) return 'Los correos no coinciden';
     if (PassW !== PassWConfirm) return 'Las contraseñas no coinciden';
-    if (!regexTel.test(Tel)) return 'Ingrese un número de teléfono válido (10 dígitos)';
+    if (!regexTel.test(Tel)) return 'Ingresa un número de teléfono válido (10 dígitos).';
     return true;
 }
 

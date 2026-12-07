@@ -287,7 +287,7 @@ namespace AdministradorDeCuentas.Controllers
                     scriptUrl,
                     idOrden,
                     importe = pendiente.Importe,
-                    nombre = pendiente.Nombre
+                    nombre = EnmascararNombre(pendiente.Nombre)
                 });
             }
             catch (InvalidOperationException ex)
@@ -405,7 +405,7 @@ namespace AdministradorDeCuentas.Controllers
                     : $"{Request.Scheme}://{Request.Host}/pago-en-linea";
             }
 
-            var idOrden = $"C{request.IdConstancia}{DateTime.UtcNow:HHmmss}";
+            var idOrden = $"C{request.IdConstancia}-{Guid.NewGuid().ToString("N")[..16]}";
 
             try
             {

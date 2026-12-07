@@ -106,7 +106,10 @@ namespace AdministradorDeCuentas.Controllers
                 exito = resultado.Exito,
                 mensaje = resultado.Mensaje,
                 folio = resultado.Folio,
-                idConstancia = resultado.IdConstancia
+                idConstancia = resultado.IdConstancia,
+                subtotal = resultado.Subtotal,
+                iva = resultado.Iva,
+                total = resultado.Total
             });
         }
 

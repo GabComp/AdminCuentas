@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Cambiar contraseña";
 }
 
@@ -14,25 +14,30 @@
                 <div class="security-icon">
                     <i class="fas fa-unlock-keyhole"></i>
                 </div>
-                <h1>Cambia tu Contraseña</h1>
-                <p>Ingresa el código que enviamos a tu correo y define una nueva contraseña.</p>
+                <h1>Cambia tu contraseña</h1>
+                <p>Ingresa la contraseña temporal que enviamos a tu correo y define una nueva contraseña.</p>
             </div>
 
             <div class="login-body">
                 <form autocomplete="off" id="loginForm">
 
                     <div class="mb-3">
-                        <label for="TxtCodigo" class="form-label">Código</label>
+                        <label for="TxtCodigo" class="form-label">Contraseña temporal</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-key"></i></span>
                             <input type="text" class="form-control" id="TxtCodigo"
-                                   placeholder="Ingresa el código del correo"
+                                   placeholder="Ingresa la contraseña temporal del correo"
                                    autocomplete="one-time-code" required>
+                        </div>
+                        <div class="form-text">
+                            El correo llega de <strong>no-reply@comapavictoria.app</strong>
+                            (asunto “RESTABLECIMIENTO DE CONTRASEÑA”). Si no lo ves,
+                            revisa <strong>Spam</strong> o <strong>Correo no deseado</strong>.
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label for="TxtPassChange" class="form-label">Nueva Contraseña</label>
+                        <label for="TxtPassChange" class="form-label">Nueva contraseña</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-lock"></i></span>
                             <input type="password" class="form-control" id="TxtPassChange"
@@ -42,7 +47,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="TxtPassChangeConfrim" class="form-label">Confirmar Nueva Contraseña</label>
+                        <label for="TxtPassChangeConfrim" class="form-label">Confirmar Nueva contraseña</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-lock"></i></span>
                             <input type="password" class="form-control" id="TxtPassChangeConfrim"

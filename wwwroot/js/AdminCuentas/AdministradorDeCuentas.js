@@ -1,4 +1,4 @@
-﻿let txtNumeroServicio = $("#txtNumeroServicio");
+let txtNumeroServicio = $("#txtNumeroServicio");
 let txtNombreServicio = $("#txtNombreServicio");
 let txtTotalPagar = $("#txtTotalPagar");
 let txtNombreCorto = $("#txtNombreCorto");
@@ -255,13 +255,13 @@ $(document).on('click', '.btn-eliminarCuenta', function () {
     //const tabla = $(this).data('tabla');
 
     Swal.fire({
-        title: "Atencion, estas seguro ?",
+        title: "Atención, ¿estás seguro?",
         text: `Deseas Eliminar la cuenta: ${idUsuario} ?`,
         icon: "warning",
         showCancelButton: true,
         confirmButtonColor: "#3085d6",
         cancelButtonColor: "#bfd9f2",
-        confirmButtonText: "Si, seguro!",
+        confirmButtonText: "Sí, seguro",
         cancelButtonText: "No"
     }).then((result) => {
         if (result.isConfirmed) {
@@ -279,10 +279,24 @@ $(document).on('click', '.btn-eliminarCuenta', function () {
 
 //funciones
 function ValidarFormularioCuenta() {
-    if (txtNumeroServicio.val() < 0 || txtNumeroServicio.val() === '') return 'Ingresa un numero valido por favor';
-    if (txtNombreServicio.val() === '') return 'Ingresa un nombre valido por favor';
-    if (txtTotalPagar.val() < 0 || txtTotalPagar.val() === '') return 'Ingresa un valor valido por favor';
-    if (txtNombreCorto.val() === '') return 'ingresa un nombre corto por favor';
+    const cuenta = String(txtNumeroServicio.val()).trim();
+    const nombre = String(txtNombreServicio.val()).trim();
+    const totalTexto = String(txtTotalPagar.val()).trim();
+    const alias = String(txtNombreCorto.val()).trim();
+
+    if (!/^\d{1,6}$/.test(cuenta)) {
+        return 'Ingresa un número de cuenta válido (solo números, máximo 6 dígitos).';
+    }
+
+    if (!nombre) return 'Ingresa el nombre del propietario como aparece en el recibo.';
+
+    if (!/^\d+(\.\d{1,2})?$/.test(totalTexto) || Number(totalTexto) <= 0) {
+        return 'Ingresa un importe válido mayor a cero, con hasta dos decimales.';
+    }
+
+    if (!alias) return 'Ingresa un alias para la cuenta.';
+    if (alias.length > 40) return 'El alias debe tener máximo 40 caracteres.';
+
     return 'valido';
 };
 
@@ -352,13 +366,13 @@ function ValidarCuentasUsuarios() {
             } else {
                 resetVinculacion();
                 btnRegistrarServicio.prop('disabled', false);
-                Swal.fire({ title: "ERROR!!", text: `NO SE ENCONTRO NINGUNA CUENTA CON LOS DATOS PROPORCIONADOS!`, icon: "error" });
+                Swal.fire({ title: "ERROR!!", text: `No se encontró ninguna cuenta con los datos proporcionados.`, icon: "error" });
             }
         },
         error: function (xhr) {
             const mensaje = xhr.responseJSON && xhr.responseJSON.message
                 ? xhr.responseJSON.message
-                : 'OCURRIO UN ERROR AL INTENTAR VERIFICAR LA CUENTA!';
+                : 'Ocurrió un error al verificar la cuenta.';
             resetVinculacion();
             btnRegistrarServicio.prop('disabled', false);
             Swal.fire({ title: "ERROR!!", text: mensaje, icon: "error" });
@@ -382,7 +396,7 @@ function ConsultarCuentasUsuario() {
             }
         },
         error: function () {
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 };
@@ -412,7 +426,7 @@ function ActionsCuentaUsuario() {
         error: function () {
             resetVinculacion();
             btnRegistrarServicio.prop('disabled', false);
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 };

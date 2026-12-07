@@ -59,12 +59,12 @@ function validarDatosUpdate(Usuario, Mail, MailConfirm, PassW, PassWConfirm, Tel
     if (!PassWConfirm.trim()) return 'La confirmación de la contraseña es requerida';
     if (!Tel.trim()) return 'El teléfono es requerido';
 
-    if (!regexMail.test(Mail)) return 'ingrese un correo valido';
-    if (!regexMail.test(MailConfirm)) return 'ingrese un correo valido';
-    if (!regexName.test(Usuario)) return 'El Nombre debe contener solo letras'
-    if (Mail !== MailConfirm) return 'el correo no esta confirmado, los Correos no coinciden';
-    if (PassW !== PassWConfirm) return 'la contraseña no esta confirmada, no coinciden';
-    if (!regexTel.test(Tel)) return 'ingrese un numero de telefono valido';
+    if (!regexMail.test(Mail)) return 'Ingresa un correo válido.';
+    if (!regexMail.test(MailConfirm)) return 'Ingresa un correo válido.';
+    if (!regexName.test(Usuario)) return 'El nombre debe contener solo letras.'
+    if (Mail !== MailConfirm) return 'El correo no está confirmado; los correos no coinciden.';
+    if (PassW !== PassWConfirm) return 'La contraseña no está confirmada; no coinciden.';
+    if (!regexTel.test(Tel)) return 'Ingresa un número de teléfono válido (10 dígitos).';
     //finalmente nos aseguramos que todo este bien para retonar un exito 
     return true
 }
@@ -95,7 +95,7 @@ function ActualizarUsuario() {
                 data.datos[0].mensaje === 'OK') {
                 Swal.fire({
                     title: "AVISO!!",
-                    text: "el usuario se Actualizo correctamente",
+                    text: "El usuario se actualizó correctamente.",
                     icon: "success"
                 }).then(() => {
                     LimpiarFormularioUpdate();
@@ -110,7 +110,7 @@ function ActualizarUsuario() {
             }
         },
         error: function () {
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 };
@@ -123,7 +123,7 @@ function CargarDatosUsuario() {
             TxtMailConfirmUpdate.val(resp.usuario.CORREO);
             TxtNewTelUpdate.val(resp.usuario.mensaje2);
         } else {
-            Swal.fire({ title: "Aviso!!", text: `no se encontraron usuarios`, icon: "warning" });
+            Swal.fire({ title: "Aviso!!", text: `No se encontraron usuarios.`, icon: "warning" });
         }
     });
 };

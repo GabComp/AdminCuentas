@@ -171,7 +171,30 @@ namespace AdministradorDeCuentas.Pages
                 return Page();
             }
 
-            if (!string.IsNullOrWhiteSpace(orden.Currency) &&
+            // EVO puede devolver result=SUCCESS incluso en una autenticación fallida.
+            // Se exige que la orden esté capturada/autorizada y con una transacción exitosa.
+            var estadoValido =
+                string.Equals(orden.Status, "CAPTURED", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(orden.Status, "AUTHORIZED", StringComparison.OrdinalIgnoreCase);
+
+            var transaccionExitosa = orden.Transactions?.Any(t =>
+                string.Equals(t.Result, "SUCCESS", StringComparison.OrdinalIgnoreCase) &&
+                (string.Equals(t.Transaction?.Type, "PAYMENT", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(t.Transaction?.Type, "AUTHORIZATION", StringComparison.OrdinalIgnoreCase))) == true;
+
+            if (!estadoValido || !transaccionExitosa)
+            {
+                _logger.LogWarning(
+                    "La orden {Orden} no está capturada. Estado EVO: {Estado}; transacciones: {Transacciones}.",
+                    pendiente.IdOrden,
+                    orden.Status,
+                    orden.Transactions?.Count ?? 0);
+
+                MensajeError = "La pasarela no confirmó la captura del pago.";
+                return Page();
+            }
+
+            if (string.IsNullOrWhiteSpace(orden.Currency) ||
                 !string.Equals(orden.Currency, "MXN", StringComparison.OrdinalIgnoreCase))
             {
                 MensajeError = "La moneda de la orden no es válida.";
@@ -180,13 +203,13 @@ namespace AdministradorDeCuentas.Pages
 
             var montoOrden = orden.Amount ?? orden.MerchantAmount;
 
-            if (montoOrden.HasValue &&
+            if (!montoOrden.HasValue ||
                 Math.Abs(montoOrden.Value - pendiente.Importe) > 0.01m)
             {
                 _logger.LogWarning(
                     "El importe de la orden {Orden} no coincide. EVO: {MontoEvo}; esperado: {MontoEsperado}.",
                     pendiente.IdOrden,
-                    montoOrden.Value,
+                    montoOrden,
                     pendiente.Importe);
 
                 MensajeError = "El importe autorizado por la pasarela no coincide con el adeudo consultado.";

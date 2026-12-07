@@ -21,6 +21,13 @@ Para publicar la API y el portal en el servidor de pruebas de Windows Server
 | `ApiSettings:RecibosUsuario` | Usuario interno que se envía en `AplicarPago` (por defecto `U0293`). |
 | `ApiSettings:RecibosFormaPago` | Forma de pago interna (por defecto `4`). |
 | `ApiSettings:PermitirAplicarPago` | Interruptor de aplicación de pagos. Por defecto `false`. |
+
+Los endpoints `/api/pagos/*` de `ComapaInternet.Api` exigen **JWT de servicio +
+API key**. Todos los sitios que paguen (AdminCuentas y
+`PrototipoWebSitioComapa`) deben tener configurados
+`ApiSettings:RecibosLoginUser` y `ApiSettings:RecibosLoginPassword` con un
+usuario existente en `Auth:Users` de la API. En el sitio público, además,
+`ApiSettings:PermitirAplicarPago` debe ser `true`.
 | `Evo:*` | Configuración de la pasarela EVO. Los valores de ejemplo provienen de `PrototipoWebSitioComapa` (pasarela de pruebas). |
 | `Smtp:Host`, `Smtp:Port`, `Smtp:User`, `Smtp:Password`, `Smtp:From` | Envío de correo por SMTP (códigos, restablecimiento y comprobantes). |
 | `Resend:ApiKey`, `Resend:From` | Envío por la API HTTP de Resend (HTTPS 443). Si `Resend:ApiKey` está definida, tiene prioridad sobre SMTP. |
@@ -64,6 +71,23 @@ SMTP:
 En Resend el remitente debe pertenecer a un dominio verificado. Para pruebas
 sin dominio propio, `onboarding@resend.dev` solo entrega al correo dueño de la
 cuenta de Resend.
+
+Para el dominio `comapavictoria.app`, el remitente definitivo
+(`no-reply@comapavictoria.app`) y el DMARC, ver `CORREO-RESEND.md`.
+
+### Migración requerida para recuperación de contraseña
+
+El hash PBKDF2 actual no cabe en la columna histórica
+`RECUPERACION_USUARIO_PASO` (`nvarchar(20)`), y la recuperación falla con
+“String or binary data would be truncated”. En la base del portal debe ser
+`nvarchar(255)`:
+
+```text
+SQL/2026-12-05_ampliar_recuperacion_usuario_paso.sql
+```
+
+Aplicarlo tanto en la base de pruebas (`comapavictoria_TEST`) como en la de
+producción antes de habilitar la recuperación de contraseña.
 
 ## Rotación obligatoria
 

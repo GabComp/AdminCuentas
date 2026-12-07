@@ -257,6 +257,12 @@ Puntos que **impiden el arranque** si quedan mal:
 - `Jwt:Key` debe tener al menos 32 bytes.
 - `AppSettings:ApiKey` es obligatoria.
 - `Auth:Users` debe tener al menos un usuario.
+
+> Los endpoints `/api/pagos/*` exigen **JWT de servicio + API key**. El usuario
+> de `Auth:Users` debe configurarse en `ApiSettings:RecibosLoginUser` y
+> `ApiSettings:RecibosLoginPassword` de **AdminCuentas y del sitio público**
+> (`PrototipoWebSitioComapa`). En el sitio público, además,
+> `ApiSettings:PermitirAplicarPago` debe ser `true`.
 - `ServicioReportes:BaseUrl` debe ser una URL `https` y `ApiKey` no puede ir vacía
   (aunque el generador de PDF sea local).
 
@@ -424,6 +430,19 @@ Para diagnosticar errores de arranque del portal, editen
 `ForwardedHeaders:Enabled=false` es obligatorio si IIS recibe el tráfico
 directo. El portal, en Production, exige proxies de confianza si los
 forwarded headers están activos; con IIS en proceso no se usan.
+
+### Migración obligatoria para recuperación de contraseña
+
+En la base que usa la API como `ConnectionStrings:Portal` debe ejecutarse:
+
+```text
+AdminCuentas/SQL/2026-12-05_ampliar_recuperacion_usuario_paso.sql
+```
+
+La columna `MAE_USUARIO_WEB.RECUPERACION_USUARIO_PASO` debe ser
+`nvarchar(255)`. Si se queda en `nvarchar(20)`, el restablecimiento falla con
+“String or binary data would be truncated” y el usuario no recibe la contraseña
+temporal.
 
 > **Importante:** abran el portal con exactamente el mismo host que pusieron en
 > `Portal:PublicBaseUrl`. La cookie de sesión es del host y EVO regresa a esa

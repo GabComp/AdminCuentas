@@ -17,6 +17,9 @@
     <Content Remove="AdministradorDeCuentas.Tests\**" />
     <EmbeddedResource Remove="AdministradorDeCuentas.Tests\**" />
     <None Remove="AdministradorDeCuentas.Tests\**" />
+    <!-- La carpeta publish no debe incluirse en el propio publish. -->
+    <Content Remove="publish\**" />
+    <None Remove="publish\**" />
   </ItemGroup>
 
   <ItemGroup>

@@ -26,20 +26,20 @@ btnUpdateContra.on('click', () => {
 //funciones
 function validarDatosUpdateContra(Codigo, PassW, PassWConfirm) {
     //primero revisamos que se cumpla cada uno por separado para que encaso de que no detener la funcion y retornar el error de acuerdo al dato erroneo
-    if (!Codigo.trim()) return 'El Codgo de recuperacion es requerido';
+    if (!Codigo.trim()) return 'La contraseña temporal es requerida';
     if (/\s/.test(Codigo)) {
-        return 'Quite los espacios de el codigo.';
+        return 'Quite los espacios de la contraseña temporal.';
     }
     if (!PassW.trim()) return 'La contraseña es requerida';
     if (!PassWConfirm.trim()) return 'La confirmación de la contraseña es requerida';
     if (/\s/.test(PassW)) {
-        return 'Quite los espacios de el codigo.';
+        return 'Quite los espacios de la contraseña.';
     }
     if (/\s/.test(PassWConfirm)) {
-        return 'Quite los espacios de el codigo.';
+        return 'Quite los espacios de la contraseña.';
     }
 
-    if (PassW !== PassWConfirm) return 'la contraseña no esta confirmada, no coinciden';
+    if (PassW !== PassWConfirm) return 'La contraseña no está confirmada; no coinciden.';
     //finalmente nos aseguramos que todo este bien para retonar un exito 
     return true
 };
@@ -67,7 +67,7 @@ function ActualizarUsuario() {
                 data.datos[0].mensaje === 'OK') {
                 Swal.fire({
                     title: "AVISO!!",
-                    text: "el usuario se Actualizo correctamente",
+                    text: "El usuario se actualizó correctamente.",
                     icon: "success"
                 }).then(() => {
                     LimpiarFormularioContra();
@@ -82,7 +82,7 @@ function ActualizarUsuario() {
             }
         },
         error: function () {
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 };

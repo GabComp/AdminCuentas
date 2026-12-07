@@ -21,7 +21,11 @@ namespace PrototipoComapa.Utilerias
                     Si realizaste esta solicitud, la siguiente contraseña temporal te permitirá ingresar al portal:
                 </p>
 
-                <center><h1 style="letter-spacing:4px;">{{WebUtility.HtmlEncode(codigo)}}</h1></center>
+                <center>
+                    <h1 style="letter-spacing:2px; background:#F7F3EC; border:1px dashed {{Dorado}}; padding:16px 24px; border-radius:8px; display:inline-block; font-size:26px;">
+                        {{WebUtility.HtmlEncode(codigo)}}
+                    </h1>
+                </center>
 
                 <div style="text-align:center; margin:35px 0;">
                     <a href="{{WebUtility.HtmlEncode(urlCambio)}}"
@@ -157,6 +161,12 @@ namespace PrototipoComapa.Utilerias
                                 <table width="600" cellpadding="0" cellspacing="0" border="0"
                                        style="background:#ffffff; border-radius:10px; overflow:hidden;">
                                     <tr>
+                                        <td align="center" style="background:#ffffff; padding:24px 20px 18px;">
+                                            <img src="cid:logo-comapa" alt="COMAPA Victoria" width="200"
+                                                 style="display:block; border:0; max-width:200px; height:auto;">
+                                        </td>
+                                    </tr>
+                                    <tr>
                                         <td align="center"
                                             style="background:{{Guinda}}; color:#ffffff; padding:10px; border-bottom:3px solid {{Dorado}};">
                                             <h1 style="margin:0;">{{tituloHtml}}</h1>
@@ -169,7 +179,9 @@ namespace PrototipoComapa.Utilerias
                                     </tr>
                                     <tr>
                                         <td align="center"
-                                            style="background:#f8f9fa; padding:20px; color:#666666; font-size:12px;">
+                                            style="background:#f8f9fa; padding:20px; color:#666666; font-size:12px; line-height:1.6;">
+                                            Este es un correo automático; no respondas a este mensaje.<br>
+                                            Teléfono: (834) 318 7200 · Ciudad Victoria, Tamaulipas<br>
                                             © {{DateTime.Now.Year}} COMAPA Victoria. Todos los derechos reservados.
                                         </td>
                                     </tr>

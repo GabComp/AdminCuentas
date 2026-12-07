@@ -34,8 +34,14 @@ namespace AdministradorDeCuentas.Models.PagoEnLinea
         [JsonPropertyName("result")]
         public string? Result { get; set; }
 
+        [JsonPropertyName("status")]
+        public string? Status { get; set; }
+
         [JsonPropertyName("id")]
         public string? Id { get; set; }
+
+        [JsonPropertyName("transaction")]
+        public List<EvoOrderTransaction>? Transactions { get; set; }
 
         [JsonPropertyName("currency")]
         public string? Currency { get; set; }
@@ -81,5 +87,23 @@ namespace AdministradorDeCuentas.Models.PagoEnLinea
 
         [JsonPropertyName("issuer")]
         public string? Issuer { get; set; }
+    }
+
+    public sealed class EvoOrderTransaction
+    {
+        [JsonPropertyName("transaction")]
+        public EvoTransactionDetail? Transaction { get; set; }
+
+        [JsonPropertyName("result")]
+        public string? Result { get; set; }
+    }
+
+    public sealed class EvoTransactionDetail
+    {
+        [JsonPropertyName("type")]
+        public string? Type { get; set; }
+
+        [JsonPropertyName("id")]
+        public string? Id { get; set; }
     }
 }

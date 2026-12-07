@@ -1,4 +1,4 @@
-﻿let TxtMailContra = $("#TxtMailContra");
+let TxtMailContra = $("#TxtMailContra");
 let TxtMailContraConfirm = $("#TxtMailContraConfirm");
 let btnBackIndex = $("#btnBackIndex");
 let btnContinuarContra = $("#btnContinuarContra");
@@ -43,12 +43,12 @@ btnContinuarContra.on('click', () => {
 function ValidarCorreos(Mail, MailConfirm) {
     const regexMail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-    if (!Mail.trim()) return 'El Correo es requerido';
-    if (!MailConfirm.trim()) return 'Confirmar el correo es requerido';
+    if (!Mail.trim()) return 'El correo es requerido.';
+    if (!MailConfirm.trim()) return 'La confirmación del correo es requerida.';
 
-    if (!regexMail.test(Mail)) return 'ingrese un correo valido';
-    if (!regexMail.test(MailConfirm)) return 'ingrese un correo valido';
-    if (Mail !== MailConfirm) return 'el correo no esta confirmado, los Correos no coinciden';
+    if (!regexMail.test(Mail)) return 'Ingresa un correo válido.';
+    if (!regexMail.test(MailConfirm)) return 'Ingresa un correo válido.';
+    if (Mail !== MailConfirm) return 'El correo no está confirmado; los correos no coinciden.';
     return true;
 }
 
@@ -80,7 +80,7 @@ function PrepararRestablecimiento() {
             }
         },
         error: function () {
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL INICIAE SESION!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al iniciar sesión.`, icon: "error" });
         }
     });
 }

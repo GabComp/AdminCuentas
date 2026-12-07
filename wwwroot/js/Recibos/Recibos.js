@@ -1,4 +1,4 @@
-﻿let dataRecibos = [];
+let dataRecibos = [];
 let DatosValidacion = {
     alias: "VALIDA_CUENTA",
     filtros: [
@@ -427,7 +427,7 @@ function ConsultaReciboPDF(ventanaPDF) {
 
                     ventanaPDF.location.href = url;
                 } else {
-                    descargarPDF(data.body, `Recibo_${getTimestamp()}`);
+                    descargarPDF(data.body, `Recibo_${getTimestamp()}.pdf`);
                 }
             } else {
                 Swal.fire({
@@ -456,12 +456,12 @@ function ObtenerCuentasRecibosUsuario() {
             if (data && data.length > 0) {
                 CargarCuentasSelect('#SelectCuentaRecibos', data);
             } else {
-                mostrarEstadoRecibos('No tienes cuentas vinculadas. Agrega una en "Administrar Cuenta".', 'fa-link-slash', false);
+                mostrarEstadoRecibos('No tienes cuentas vinculadas. Agrega una en "Administrar cuenta".', 'fa-link-slash', false);
             }
         },
         error: function () {
             mostrarEstadoRecibos('No fue posible obtener tus cuentas. Intenta de nuevo.', 'fa-circle-exclamation', false);
-            Swal.fire({ title: "ERROR!!", text: `OCURRIO UN ERROR AL OBTENER LAS CUENTAS!`, icon: "error" });
+            Swal.fire({ title: "ERROR!!", text: `Ocurrió un error al obtener las cuentas.`, icon: "error" });
         }
     });
 };

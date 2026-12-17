@@ -89,6 +89,10 @@ SQL/2026-12-05_ampliar_recuperacion_usuario_paso.sql
 Aplicarlo tanto en la base de pruebas (`comapavictoria_TEST`) como en la de
 producción antes de habilitar la recuperación de contraseña.
 
+Es la misma migración `002` de la API
+(`comapainternet/ComapaInternet.Api/Database/`); para producción aplicarla junto
+con las demás según `DESPLIEGUE-PRODUCCION.md`.
+
 ## Rotación obligatoria
 
 Estos valores estuvieron expuestos en el repositorio o en JavaScript y deben rotarse

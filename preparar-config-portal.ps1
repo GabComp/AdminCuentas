@@ -1,10 +1,16 @@
-param(
+﻿param(
     [string]$Proyecto = (Join-Path $PSScriptRoot "AdministradorDeCuentas.csproj"),
     [string]$Salida = (Join-Path $PSScriptRoot "publish\appsettings.Production.portal.json"),
     [string]$ApiBase = "http://192.168.0.199:5058/",
     [string]$PortalPublico = "https://192.168.0.199:5199",
     [string]$ResendApiKey = "",
-    [string]$ResendFrom = ""
+    [string]$ResendFrom = "",
+    # Valores de EVO. Por omisión, el merchant de pruebas; en producción pasar el
+    # merchant real y la clave de user-secrets donde está su contraseña.
+    [string]$EvoMerchant = "TEST1114864",
+    [string]$EvoHost = "evopaymentsmexico.gateway.mastercard.com",
+    [string]$EvoPasswordSecreto = "Evo:Password",
+    [string]$AllowedHosts = "192.168.0.199;comapa-test.local;localhost"
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,10 +28,18 @@ foreach ($linea in $lineas) {
     }
 }
 
-# Valores de prueba de EVO (no son secretos; el password viene de user-secrets).
-$evoMerchant = "TEST1114864"
+# Merchant y host de EVO (no son secretos; el password viene de user-secrets).
+$evoMerchant = $EvoMerchant
 $evoUser = "merchant.$evoMerchant"
-$evoBase = "https://evopaymentsmexico.gateway.mastercard.com/api/rest/version/100/merchant/$evoMerchant"
+$evoBase = "https://$EvoHost/api/rest/version/100/merchant/$evoMerchant"
+
+$esProduccion = $PortalPublico -notmatch '192\.168\.|localhost|comapa-test'
+if ($esProduccion -and $evoMerchant -like 'TEST*') {
+    throw "El portal público ($PortalPublico) parece de producción pero el merchant de EVO es de pruebas ($evoMerchant). Pase -EvoMerchant con el merchant real."
+}
+if (-not $esProduccion -and $evoMerchant -notlike 'TEST*') {
+    Write-Warning "Merchant de EVO de producción ($evoMerchant) con un portal de pruebas ($PortalPublico). Los cobros serán reales."
+}
 
 function PrimerValor {
     param([object[]]$Valores)
@@ -45,13 +59,13 @@ if ([string]::IsNullOrWhiteSpace($ResendFrom)) { $ResendFrom = $secretos["Resend
 $apiKey = $secretos["ApiSettings:RecibosApiKey"]
 $loginUser = $secretos["ApiSettings:RecibosLoginUser"]
 $loginPassword = $secretos["ApiSettings:RecibosLoginPassword"]
-$evoPassword = $secretos["Evo:Password"]
+$evoPassword = $secretos[$EvoPasswordSecreto]
 
 $obligatorios = [ordered]@{
     "ApiSettings:RecibosApiKey"      = $apiKey
     "ApiSettings:RecibosLoginUser"   = $loginUser
     "ApiSettings:RecibosLoginPassword" = $loginPassword
-    "Evo:Password"                   = $evoPassword
+    $EvoPasswordSecreto              = $evoPassword
 }
 
 foreach ($par in $obligatorios.GetEnumerator()) {
@@ -73,7 +87,7 @@ $configuracion = [ordered]@{
             "Microsoft.AspNetCore" = "Warning"
         }
     }
-    AllowedHosts      = "192.168.0.199;comapa-test.local;localhost"
+    AllowedHosts      = $AllowedHosts
     ApiSettings       = [ordered]@{
         BaseUrl                 = $ApiBase
         Recibos                 = ($ApiBase.TrimEnd('/') + "/api/")
@@ -90,7 +104,7 @@ $configuracion = [ordered]@{
         Password           = $evoPassword
         InitiateCheckoutUrl = "$evoBase/session"
         RetrieveOrderUrl    = "$evoBase/order"
-        CheckoutScriptUrl   = "https://evopaymentsmexico.gateway.mastercard.com/static/checkout/checkout.min.js"
+        CheckoutScriptUrl   = "https://$EvoHost/static/checkout/checkout.min.js"
         MerchantName       = "COMAPA VICTORIA"
         MerchantLogo       = ""
         MerchantUrl        = ""

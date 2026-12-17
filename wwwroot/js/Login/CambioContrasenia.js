@@ -1,3 +1,4 @@
+let TxtUsuarioCambio = $("#TxtUsuarioCambio");
 let TxtCodigo = $("#TxtCodigo");
 let TxtPassChange = $("#TxtPassChange");
 let TxtPassChangeConfrim = $("#TxtPassChangeConfrim");
@@ -8,9 +9,11 @@ $(document).ready(function () {
 });
 //eventos
 btnUpdateContra.on('click', () => {
-    let formularioValido = validarDatosUpdateContra(TxtCodigo.val(), TxtPassChange.val(), TxtPassChangeConfrim.val());
+    let formularioValido = validarDatosUpdateContra(TxtUsuarioCambio.val(), TxtCodigo.val(), TxtPassChange.val(), TxtPassChangeConfrim.val());
     if (formularioValido === true) {
+        LimpiarObjetoUsuario();
         objUser.ACCION = 'CONTRA';
+        objUser.USUARIO = TxtUsuarioCambio.val().trim();
         objUser.CONTRASENIA = TxtPassChange.val();
         objUser.CODIGO = TxtCodigo.val();
         ActualizarUsuario();
@@ -24,7 +27,10 @@ btnUpdateContra.on('click', () => {
 });
 
 //funciones
-function validarDatosUpdateContra(Codigo, PassW, PassWConfirm) {
+function validarDatosUpdateContra(Usuario, Codigo, PassW, PassWConfirm) {
+    const regexPass = /^(?=.*[A-Za-z])(?=.*\d)\S{8,}$/;
+
+    if (!Usuario.trim()) return 'Escribe tu usuario o correo.';
     //primero revisamos que se cumpla cada uno por separado para que encaso de que no detener la funcion y retornar el error de acuerdo al dato erroneo
     if (!Codigo.trim()) return 'La contraseña temporal es requerida';
     if (/\s/.test(Codigo)) {
@@ -39,12 +45,14 @@ function validarDatosUpdateContra(Codigo, PassW, PassWConfirm) {
         return 'Quite los espacios de la contraseña.';
     }
 
+    if (!regexPass.test(PassW)) return 'La contraseña debe tener mínimo 8 caracteres, una letra y un número, sin espacios.';
     if (PassW !== PassWConfirm) return 'La contraseña no está confirmada; no coinciden.';
     //finalmente nos aseguramos que todo este bien para retonar un exito 
     return true
 };
 
 function LimpiarFormularioContra() {
+    TxtUsuarioCambio.val('');
     TxtCodigo.val('');
     TxtPassChange.val('');
     TxtPassChangeConfrim.val('');

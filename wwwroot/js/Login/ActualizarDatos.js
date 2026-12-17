@@ -1,6 +1,7 @@
 let TxtUserUpdate = $("#TxtUserUpdate");
 let TxtMailUpdate = $("#TxtMailUpdate");
 let TxtMailConfirmUpdate = $("#TxtMailConfirmUpdate");
+let TxtPassActualUpdate = $("#TxtPassActualUpdate");
 let TxtPassUpdate = $("#TxtPassUpdate");
 let TxtPassConfrimUpdate = $("#TxtPassConfrimUpdate");
 let TxtNewTelUpdate = $("#TxtNewTelUpdate");
@@ -13,12 +14,14 @@ $(document).ready(function () {
 
 //eventos
 btnUpdate.on('click', () => {
-    let formularioValido = validarDatosUpdate(TxtUserUpdate.val(), TxtMailUpdate.val(), TxtMailConfirmUpdate.val(), TxtPassUpdate.val(), TxtPassConfrimUpdate.val(), TxtNewTelUpdate.val());
+    let formularioValido = validarDatosUpdate(TxtUserUpdate.val(), TxtMailUpdate.val(), TxtMailConfirmUpdate.val(), TxtPassActualUpdate.val(), TxtPassUpdate.val(), TxtPassConfrimUpdate.val(), TxtNewTelUpdate.val());
     if (formularioValido === true) {
         objUser.ACCION = 'ACT';
         objUser.USUARIO = TxtUserUpdate.val();
         objUser.CORREO_ELECTRONICO = TxtMailUpdate.val();
+        // La nueva contraseña es opcional; la actual confirma los cambios.
         objUser.CONTRASENIA = TxtPassUpdate.val();
+        objUser.CONTRASENIA_ACTUAL = TxtPassActualUpdate.val();
         objUser.TELEFONO_CEL = TxtNewTelUpdate.val();
         ActualizarUsuario();
     } else {
@@ -43,10 +46,11 @@ TxtUserUpdate.on('input', function () {
 });
 
 //funciones
-function validarDatosUpdate(Usuario, Mail, MailConfirm, PassW, PassWConfirm, Tel) {
+function validarDatosUpdate(Usuario, Mail, MailConfirm, PassActual, PassW, PassWConfirm, Tel) {
     const regexMail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const regexTel = /^\d{10}$/;
     const regexName = /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/;
+    const regexPass = /^(?=.*[A-Za-z])(?=.*\d)\S{8,}$/;
 
     //primero revisamos que se cumpla cada uno por separado para que encaso de que no detener la funcion y retornar el error de acuerdo al dato erroneo
     if (!Usuario.trim()) return 'El Usuario es requerido';
@@ -55,27 +59,26 @@ function validarDatosUpdate(Usuario, Mail, MailConfirm, PassW, PassWConfirm, Tel
     }
     if (!Mail.trim()) return 'El Correo es requerido';
     if (!MailConfirm.trim()) return 'Confirmar el Correo es requerido';
-    if (!PassW.trim()) return 'La contraseña es requerida';
-    if (!PassWConfirm.trim()) return 'La confirmación de la contraseña es requerida';
+    if (!PassActual) return 'Escribe tu contraseña actual para confirmar los cambios.';
     if (!Tel.trim()) return 'El teléfono es requerido';
 
     if (!regexMail.test(Mail)) return 'Ingresa un correo válido.';
     if (!regexMail.test(MailConfirm)) return 'Ingresa un correo válido.';
     if (!regexName.test(Usuario)) return 'El nombre debe contener solo letras.'
     if (Mail !== MailConfirm) return 'El correo no está confirmado; los correos no coinciden.';
-    if (PassW !== PassWConfirm) return 'La contraseña no está confirmada; no coinciden.';
+    if (PassW || PassWConfirm) {
+        if (!regexPass.test(PassW)) return 'La nueva contraseña debe tener mínimo 8 caracteres, una letra y un número, sin espacios.';
+        if (PassW !== PassWConfirm) return 'La nueva contraseña no está confirmada; no coinciden.';
+    }
     if (!regexTel.test(Tel)) return 'Ingresa un número de teléfono válido (10 dígitos).';
     //finalmente nos aseguramos que todo este bien para retonar un exito 
     return true
 }
 
 function LimpiarFormularioUpdate() {
-    TxtUserUpdate.val();
-    TxtMailUpdate.val();
-    TxtMailConfirmUpdate.val();
-    TxtPassUpdate.val();
-    TxtPassConfrimUpdate.val();
-    TxtNewTelUpdate.val();
+    TxtPassActualUpdate.val('');
+    TxtPassUpdate.val('');
+    TxtPassConfrimUpdate.val('');
 };
 
 //ajax

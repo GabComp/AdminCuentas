@@ -51,23 +51,34 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="TxtPassUpdate" class="form-label">Contraseña:</label>
+                    <label for="TxtPassActualUpdate" class="form-label">Contraseña actual:</label>
                     <div class="input-group">
                         <span class="input-group-text">
-                            <i class="fas fa-lock"></i>
+                            <i class="fas fa-key"></i>
                         </span>
-                        <input type="password" class="form-control" id="TxtPassUpdate" placeholder="Mínimo 8 caracteres, un número y una letra" required>
+                        <input type="password" class="form-control" id="TxtPassActualUpdate" placeholder="Tu contraseña actual" autocomplete="current-password" required>
                     </div>
                     <div class="form-text">Se requiere para confirmar los cambios de tus datos.</div>
                 </div>
 
                 <div class="mb-3">
-                    <label for="TxtPassConfrimUpdate" class="form-label">Confirmar contraseña:</label>
+                    <label for="TxtPassUpdate" class="form-label">Nueva contraseña (opcional):</label>
                     <div class="input-group">
                         <span class="input-group-text">
                             <i class="fas fa-lock"></i>
                         </span>
-                        <input type="password" class="form-control" id="TxtPassConfrimUpdate" placeholder="Repite tu contraseña" required>
+                        <input type="password" class="form-control" id="TxtPassUpdate" placeholder="Déjala vacía para conservar la actual" autocomplete="new-password">
+                    </div>
+                    <div class="form-text">Mínimo 8 caracteres, con al menos una letra y un número.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="TxtPassConfrimUpdate" class="form-label">Confirmar nueva contraseña:</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="fas fa-lock"></i>
+                        </span>
+                        <input type="password" class="form-control" id="TxtPassConfrimUpdate" placeholder="Repite la nueva contraseña" autocomplete="new-password">
                     </div>
                 </div>
 

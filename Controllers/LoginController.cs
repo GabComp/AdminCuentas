@@ -212,8 +212,9 @@ namespace PrototipoComapa.Controllers
                 mensaje = "Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña."
             });
 
-        // Este método atiende registro (ALTA) y actualización/baja de usuarios.
-        // La acción se valida contra una lista blanca y ACT/BAJA exigen sesión.
+        // Este método atiende registro (ALTA), actualización de datos (ACT) y
+        // cambio de contraseña con la temporal (CONTRA). La baja de usuarios no
+        // se expone: el portal no la usa.
         [HttpPost]
         [EnableRateLimiting("registro")]
         public async Task<JsonResult> UsuarioWeb([FromBody] UsuarioWebRegistroRequest? request)
@@ -225,38 +226,73 @@ namespace PrototipoComapa.Controllers
 
             var accion = (request.ACCION ?? string.Empty).Trim().ToUpperInvariant();
 
-            if (accion is not ("ALTA" or "ACT" or "BAJA" or "CONTRA"))
+            if (accion is not ("ALTA" or "ACT" or "CONTRA"))
             {
                 return ErrorGenerico("Acción no permitida.");
             }
 
             var idUsuarioSesion = HttpContext.Session.GetString("ID_USUARIO") ?? string.Empty;
 
-            if (accion is "ACT" or "BAJA" &&
+            if (accion == "ACT" &&
                 (!int.TryParse(idUsuarioSesion, out var idSesion) || idSesion <= 0))
             {
                 return ErrorGenerico("La sesión expiró. Inicia sesión nuevamente.");
             }
 
-            // Para ALTA el identificador lo asigna el backend; para ACT/BAJA
-            // se toma de la sesión y nunca del cuerpo de la petición.
-            request.ID_USUARIO = accion == "ALTA" ? string.Empty : idUsuarioSesion;
+            // ACT usa el ID de la sesión y nunca el del cuerpo de la petición.
+            // ALTA lo asigna el backend y CONTRA identifica al usuario por
+            // usuario o correo y la contraseña temporal.
+            request.ID_USUARIO = accion == "ACT" ? idUsuarioSesion : string.Empty;
 
             try
             {
-                if (accion == "CONTRA" &&
-                    (string.IsNullOrWhiteSpace(request.CODIGO) ||
-                     string.IsNullOrWhiteSpace(request.CONTRASENIA)))
+                if (accion == "CONTRA")
                 {
-                    return ErrorGenerico("La contraseña temporal y la nueva contraseña son requeridas.");
+                    var identificador = request.USUARIO?.Trim() ?? string.Empty;
+
+                    if (string.IsNullOrWhiteSpace(identificador) ||
+                        string.IsNullOrWhiteSpace(request.CODIGO) ||
+                        string.IsNullOrWhiteSpace(request.CONTRASENIA))
+                    {
+                        return ErrorGenerico("El usuario o correo, la contraseña temporal y la nueva contraseña son requeridos.");
+                    }
+
+                    if (!ContraseniaValida(request.CONTRASENIA))
+                    {
+                        return ErrorGenerico(MensajeContraseniaInvalida);
+                    }
+
+                    // La API busca por usuario o por correo.
+                    request.USUARIO = identificador;
+                    request.CORREO_ELECTRONICO = identificador;
+                    request.CODIGO = request.CODIGO.Trim();
+                }
+
+                if (accion == "ALTA" &&
+                    (string.IsNullOrWhiteSpace(request.CONTRASENIA) || !ContraseniaValida(request.CONTRASENIA)))
+                {
+                    return ErrorGenerico(MensajeContraseniaInvalida);
+                }
+
+                if (accion == "ACT")
+                {
+                    if (string.IsNullOrEmpty(request.CONTRASENIA_ACTUAL))
+                    {
+                        return ErrorGenerico("Escribe tu contraseña actual para confirmar los cambios.");
+                    }
+
+                    // La nueva contraseña es opcional; si viene debe cumplir la política.
+                    if (!string.IsNullOrEmpty(request.CONTRASENIA) && !ContraseniaValida(request.CONTRASENIA))
+                    {
+                        return ErrorGenerico(MensajeContraseniaInvalida);
+                    }
                 }
 
                 if (accion is "ALTA" or "ACT")
                 {
-                    if (string.IsNullOrWhiteSpace(request.USUARIO) ||
-                        string.IsNullOrWhiteSpace(request.CONTRASENIA))
+                    if (string.IsNullOrWhiteSpace(request.USUARIO))
                     {
-                        return ErrorGenerico("Usuario y contraseña son requeridos.");
+                        return ErrorGenerico("El usuario es requerido.");
                     }
 
                     if (string.IsNullOrWhiteSpace(request.CORREO_ELECTRONICO) ||
@@ -347,7 +383,10 @@ namespace PrototipoComapa.Controllers
                                 TELEFONO_CEL = request.TELEFONO_CEL?.Trim() ?? string.Empty,
                                 MOTIVO_BAJA = request.MOTIVO_BAJA ?? string.Empty,
                                 ID_USUARIO = request.ID_USUARIO,
-                                CODIGO = request.CODIGO ?? string.Empty
+                                CODIGO = request.CODIGO ?? string.Empty,
+                                CONTRASENIA_ACTUAL = accion == "ACT"
+                                    ? request.CONTRASENIA_ACTUAL ?? string.Empty
+                                    : string.Empty
                             }
                         }
                     }
@@ -404,6 +443,38 @@ namespace PrototipoComapa.Controllers
 
                     return ErrorGenerico(
                         transaction.TransactionMessage ?? "No fue posible completar la operación.");
+                }
+
+                var resultadoSp = transaction.TransactionResults?.FirstOrDefault()?.mensaje?.Trim() ?? string.Empty;
+
+                if (accion is "ACT" or "CONTRA")
+                {
+                    if (!string.Equals(resultadoSp, "OK", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _logger.LogWarning("La acción {Accion} no se aplicó: {Resultado}.", accion, resultadoSp);
+
+                        return ErrorGenerico(resultadoSp.ToUpperInvariant() switch
+                        {
+                            "CONTRASEÑA ACTUAL INCORRECTA" => "La contraseña actual es incorrecta.",
+                            "CONTRASEÑA TEMPORAL INVALIDA O VENCIDA" =>
+                                "Los datos no coinciden o la contraseña temporal ya venció. Solicita una nueva.",
+                            "USUARIO O CORREO YA REGISTRADOS" => "Ese usuario o correo ya pertenece a otra cuenta.",
+                            _ => "No fue posible completar la operación. Intenta de nuevo."
+                        });
+                    }
+
+                    if (accion == "ACT")
+                    {
+                        // La sesión refleja los datos nuevos.
+                        var usuarioSesion = HttpContext.Session.GetObject<objReponse>("UsuarioSesion");
+                        if (usuarioSesion is not null)
+                        {
+                            usuarioSesion.NOMBRE = request.USUARIO?.Trim() ?? string.Empty;
+                            usuarioSesion.CORREO = request.CORREO_ELECTRONICO?.Trim() ?? string.Empty;
+                            usuarioSesion.mensaje2 = request.TELEFONO_CEL?.Trim() ?? string.Empty;
+                            HttpContext.Session.SetString("UsuarioSesion", JsonSerializer.Serialize(usuarioSesion));
+                        }
+                    }
                 }
 
                 if (accion == "ALTA")
@@ -640,6 +711,15 @@ namespace PrototipoComapa.Controllers
                 return (false, new List<objReponse>(), "Error de comunicación");
             }
         }
+
+        private const string MensajeContraseniaInvalida =
+            "La contraseña debe tener mínimo 8 caracteres, al menos una letra y un número, y sin espacios.";
+
+        // Misma política que valida el navegador en registro y cambio de contraseña.
+        private static bool ContraseniaValida(string? contrasenia) =>
+            !string.IsNullOrEmpty(contrasenia) &&
+            contrasenia.Length <= 128 &&
+            Regex.IsMatch(contrasenia, @"^(?=.*[A-Za-z])(?=.*\d)\S{8,}$");
 
         private static string GenerarClaveTemporal()
         {

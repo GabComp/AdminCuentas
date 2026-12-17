@@ -15,6 +15,9 @@ namespace PrototipoComapa.Models.UsuarioWeb
             public string MOTIVO_BAJA { get; set; } = string.Empty;
             public string ID_USUARIO { get; set; } = string.Empty;
             public string CODIGO { get; set; } = string.Empty;
+
+            // Contraseña actual; ACT la exige para confirmar los cambios.
+            public string CONTRASENIA_ACTUAL { get; set; } = string.Empty;
         }
 
         public class UsuarioWebRegistroResponse

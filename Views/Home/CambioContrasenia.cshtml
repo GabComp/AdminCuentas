@@ -22,6 +22,16 @@
                 <form autocomplete="off" id="loginForm">
 
                     <div class="mb-3">
+                        <label for="TxtUsuarioCambio" class="form-label">Usuario o correo</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <input type="text" class="form-control" id="TxtUsuarioCambio"
+                                   placeholder="Tu nombre de usuario o tu correo"
+                                   autocomplete="username" maxlength="254" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="TxtCodigo" class="form-label">Contraseña temporal</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-key"></i></span>
@@ -30,7 +40,8 @@
                                    autocomplete="one-time-code" required>
                         </div>
                         <div class="form-text">
-                            El correo llega de <strong>no-reply@comapavictoria.app</strong>
+                            Es válida durante 1 hora. El correo llega de
+                            <strong>no-reply@comapavictoria.app</strong>
                             (asunto “RESTABLECIMIENTO DE CONTRASEÑA”). Si no lo ves,
                             revisa <strong>Spam</strong> o <strong>Correo no deseado</strong>.
                         </div>

@@ -18,7 +18,7 @@ namespace PrototipoComapa.Utilerias
                 </p>
 
                 <p style="font-size:16px; line-height:1.6;">
-                    Si realizaste esta solicitud, la siguiente contraseña temporal te permitirá ingresar al portal:
+                    Si realizaste esta solicitud, usa la siguiente contraseña temporal para definir una nueva contraseña:
                 </p>
 
                 <center>
@@ -35,7 +35,7 @@ namespace PrototipoComapa.Utilerias
                 </div>
 
                 <p style="font-size:14px; color:#666666;">
-                    Por seguridad, cambia esta contraseña al iniciar sesión.
+                    Esta contraseña temporal es válida durante 1 hora y solo sirve en la página “Cambiar contraseña”, junto con tu usuario o correo. Tu contraseña actual sigue funcionando mientras no la cambies.
                 </p>
 
                 <p style="font-size:14px; color:#666666;">

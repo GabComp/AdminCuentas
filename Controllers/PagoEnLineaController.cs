@@ -201,6 +201,37 @@ namespace AdministradorDeCuentas.Controllers
                 });
             }
 
+            // Si en esta sesión ya hay un checkout reciente de la misma cuenta e importe
+            // (por ejemplo, otra pestaña), se entrega el mismo en lugar de abrir otro:
+            // dos checkouts del mismo adeudo permiten cobrarlo dos veces.
+            var reutilizable = PagosPendientes.BuscarReutilizable(
+                PagosPendientes.Leer(HttpContext.Session),
+                "agua",
+                request.Cuenta,
+                0,
+                adeudo.IdOrdenCompra ?? string.Empty,
+                adeudo.Adeudo,
+                DateTime.UtcNow);
+
+            if (reutilizable is not null)
+            {
+                _logger.LogInformation(
+                    "Se reutiliza el checkout de la orden {Orden} para la cuenta {Cuenta}.",
+                    reutilizable.IdOrden,
+                    request.Cuenta);
+
+                return Ok(new
+                {
+                    exito = true,
+                    sessionId = reutilizable.SessionId,
+                    scriptUrl,
+                    idOrden = reutilizable.IdOrden,
+                    importe = reutilizable.Importe,
+                    nombre = EnmascararNombre(reutilizable.Nombre),
+                    reutilizado = true
+                });
+            }
+
             // El sistema comercial entrega id_ordencompra; se usa como referencia de la orden EVO
             // y como cOrdenCompra en AplicarPago. Si no viene, se genera una referencia de respaldo.
             var idOrden = !string.IsNullOrWhiteSpace(adeudo.IdOrdenCompra)
@@ -292,9 +323,7 @@ namespace AdministradorDeCuentas.Controllers
                         });
                 }
 
-                HttpContext.Session.SetString(
-                    "PagoPendiente",
-                    JsonSerializer.Serialize(pendiente));
+                PagosPendientes.Registrar(HttpContext.Session, pendiente);
 
                 HttpContext.Session.Remove("PagoCompletado");
 
@@ -423,6 +452,32 @@ namespace AdministradorDeCuentas.Controllers
                     : $"{Request.Scheme}://{Request.Host}/pago-en-linea";
             }
 
+            // Mismo criterio que en el pago de recibos: no abrir un segundo checkout
+            // de la misma constancia desde esta sesión.
+            var reutilizable = PagosPendientes.BuscarReutilizable(
+                PagosPendientes.Leer(HttpContext.Session),
+                "constancia",
+                preview.IdCuenta,
+                preview.IdConstancia,
+                string.Empty,
+                preview.Total,
+                DateTime.UtcNow);
+
+            if (reutilizable is not null)
+            {
+                return Ok(new
+                {
+                    exito = true,
+                    sessionId = reutilizable.SessionId,
+                    scriptUrl,
+                    idOrden = reutilizable.IdOrden,
+                    importe = reutilizable.Importe,
+                    nombre = reutilizable.Nombre,
+                    folioConstancia = reutilizable.FolioConstancia,
+                    reutilizado = true
+                });
+            }
+
             var idOrden = $"C{request.IdConstancia}-{Guid.NewGuid().ToString("N")[..16]}";
 
             try
@@ -452,9 +507,7 @@ namespace AdministradorDeCuentas.Controllers
                     CreadoEn = DateTime.UtcNow
                 };
 
-                HttpContext.Session.SetString(
-                    "PagoPendiente",
-                    JsonSerializer.Serialize(pendiente));
+                PagosPendientes.Registrar(HttpContext.Session, pendiente);
 
                 HttpContext.Session.Remove("PagoCompletado");
 

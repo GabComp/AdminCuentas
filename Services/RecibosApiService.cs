@@ -457,12 +457,14 @@ namespace AdministradorDeCuentas.Services
 
         public async Task<byte[]?> ObtenerPdfConstanciaAsync(
             long idConstancia,
+            int idCuenta,
             CancellationToken cancellationToken)
         {
             try
             {
                 using var response = await _client.GetAsync(
-                    $"constancias/{idConstancia}/pdf",
+                    // La API exige la cuenta y solo entrega la constancia si le pertenece.
+                    $"constancias/{idConstancia}/pdf?idCuenta={idCuenta}",
                     cancellationToken);
 
                 if (!response.IsSuccessStatusCode)

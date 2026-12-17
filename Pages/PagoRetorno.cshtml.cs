@@ -46,66 +46,57 @@ namespace AdministradorDeCuentas.Pages
                 return Page();
             }
 
-            var pendienteJson = HttpContext.Session.GetString("PagoPendiente");
+            var pendientes = PagosPendientes.Leer(HttpContext.Session);
 
-            if (string.IsNullOrWhiteSpace(pendienteJson))
+            if (pendientes.Count == 0)
             {
+                _logger.LogWarning(
+                    "Retorno de EVO sin pagos pendientes en la sesión (indicador {Indicador}).",
+                    resultIndicator);
+
                 MensajeError = "No hay un pago pendiente en esta sesión. Inicia la consulta nuevamente.";
                 return Page();
             }
 
-            PagoPendiente? pendiente;
-
-            try
-            {
-                pendiente = JsonSerializer.Deserialize<PagoPendiente>(pendienteJson);
-            }
-            catch (JsonException ex)
-            {
-                _logger.LogError(ex, "No se pudo leer la orden pendiente de la sesión.");
-                MensajeError = "La información del pago no es válida. Inicia la consulta nuevamente.";
-                return Page();
-            }
+            // Se busca el pago que corresponde a este retorno: puede haber varios
+            // si el ciudadano abrió más de una pestaña.
+            var pendiente = PagosPendientes.BuscarPorIndicador(pendientes, resultIndicator);
 
             if (pendiente is null)
             {
-                MensajeError = "La información del pago no es válida. Inicia la consulta nuevamente.";
+                // Puede ser un cobro real de una orden que ya no está en la sesión.
+                // El intento quedó registrado con este indicador y aparecerá en
+                // vw_PagoLinea_PorRevisar para revisarse en EVO.
+                _logger.LogError(
+                    "El indicador de retorno {Indicador} no corresponde a ningún pago pendiente de la sesión " +
+                    "(órdenes pendientes: {Ordenes}).",
+                    resultIndicator,
+                    string.Join(", ", pendientes.Select(p => p.IdOrden)));
+
+                MensajeError = "El pago no corresponde a la orden iniciada en este sitio.";
                 return Page();
             }
 
             if (pendiente.Cuenta <= 0 ||
                 pendiente.Importe <= 0 ||
-                string.IsNullOrWhiteSpace(pendiente.IdOrden) ||
-                string.IsNullOrWhiteSpace(pendiente.SuccessIndicator))
+                string.IsNullOrWhiteSpace(pendiente.IdOrden))
             {
-                HttpContext.Session.Remove("PagoPendiente");
+                PagosPendientes.Eliminar(HttpContext.Session, pendiente.SuccessIndicator);
                 MensajeError = "La información del pago no es válida. Inicia la consulta nuevamente.";
                 return Page();
             }
 
-            var creado = pendiente.CreadoEn.Kind == DateTimeKind.Utc
-                ? pendiente.CreadoEn
-                : pendiente.CreadoEn.ToUniversalTime();
-
-            if (creado != default && DateTime.UtcNow - creado > TimeSpan.FromMinutes(60))
+            if (PagosPendientes.Vencido(pendiente, DateTime.UtcNow))
             {
-                HttpContext.Session.Remove("PagoPendiente");
+                _logger.LogWarning(
+                    "Retorno de EVO para la orden vencida {Orden} (cuenta {Cuenta}).",
+                    pendiente.IdOrden,
+                    pendiente.Cuenta);
+
+                PagosPendientes.Eliminar(HttpContext.Session, pendiente.SuccessIndicator);
                 MensajeError =
                     "La orden de pago expiró. Si el banco autorizó el cargo, conserva tu comprobante " +
                     "y comunícate a la sucursal.";
-                return Page();
-            }
-
-            if (!string.Equals(
-                    pendiente.SuccessIndicator,
-                    resultIndicator,
-                    StringComparison.Ordinal))
-            {
-                _logger.LogWarning(
-                    "El indicador de retorno no coincide con la orden {Orden}.",
-                    pendiente.IdOrden);
-
-                MensajeError = "El pago no corresponde a la orden iniciada en este sitio.";
                 return Page();
             }
 
@@ -272,7 +263,7 @@ namespace AdministradorDeCuentas.Pages
                     "PagoCompletado",
                     JsonSerializer.Serialize(completadoConstancia));
 
-                HttpContext.Session.Remove("PagoPendiente");
+                PagosPendientes.Eliminar(HttpContext.Session, pendiente.SuccessIndicator);
 
                 return RedirectToPage("/PagoCompletado");
             }
@@ -325,7 +316,7 @@ namespace AdministradorDeCuentas.Pages
                 "PagoCompletado",
                 JsonSerializer.Serialize(completado));
 
-            HttpContext.Session.Remove("PagoPendiente");
+            PagosPendientes.Eliminar(HttpContext.Session, pendiente.SuccessIndicator);
 
             // Comprobante informativo por correo, solo si conocemos un correo
             // del usuario en sesión. No bloquea la confirmación del pago.

@@ -56,22 +56,31 @@ namespace PrototipoComapa.Controllers
         [EnableRateLimiting("login")]
         public async Task<JsonResult> InicioSesion([FromBody] UsuarioWebRegistroRequest? request)
         {
+            // La pantalla acepta usuario o correo: el script manda el correo en
+            // CORREO_ELECTRONICO y deja USUARIO vacío.
+            var identificador = !string.IsNullOrWhiteSpace(request?.USUARIO)
+                ? request!.USUARIO.Trim()
+                : request?.CORREO_ELECTRONICO?.Trim() ?? string.Empty;
+
             if (request is null ||
-                string.IsNullOrWhiteSpace(request.USUARIO) ||
+                string.IsNullOrWhiteSpace(identificador) ||
+                identificador.Length > 254 ||
                 string.IsNullOrWhiteSpace(request.CONTRASENIA))
             {
                 return ErrorGenerico("Usuario y contraseña son requeridos.");
             }
 
+            var esCorreo = identificador.Contains('@');
+
             try
             {
-                var claveBloqueo = ObtenerClaveBloqueo(request.USUARIO);
+                var claveBloqueo = ObtenerClaveBloqueo(identificador);
 
                 if (EstaBloqueado(claveBloqueo))
                 {
                     _logger.LogWarning(
                         "Inicio de sesión bloqueado para {Usuario} desde {IP}.",
-                        request.USUARIO, ClienteIp());
+                        identificador, ClienteIp());
 
                     return ErrorGenerico("Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.");
                 }
@@ -90,13 +99,10 @@ namespace PrototipoComapa.Controllers
                             {
                                 // El cliente no decide la acción: este endpoint solo autentica.
                                 ACCION = "ACCE",
-                                USUARIO = request.USUARIO.Trim(),
+                                // El SP busca por usuario o por correo; solo se envía el que corresponde.
+                                USUARIO = esCorreo ? string.Empty : identificador,
                                 CONTRASENIA = request.CONTRASENIA,
-                                CORREO_ELECTRONICO = request.CORREO_ELECTRONICO,
-                                TELEFONO_CEL = request.TELEFONO_CEL,
-                                MOTIVO_BAJA = request.MOTIVO_BAJA,
-                                ID_USUARIO = request.ID_USUARIO,
-                                CODIGO = request.CODIGO
+                                CORREO_ELECTRONICO = esCorreo ? identificador : string.Empty
                             }
                         }
                     }

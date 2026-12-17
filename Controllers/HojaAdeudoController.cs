@@ -125,7 +125,9 @@ namespace AdministradorDeCuentas.Controllers
                 return StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            var pdf = await _recibos.ObtenerPdfConstanciaAsync(idConstancia, cancellationToken);
+            // La cuenta ya se validó contra la sesión; la API además comprueba que la
+            // constancia sea de esa cuenta (los números de constancia son consecutivos).
+            var pdf = await _recibos.ObtenerPdfConstanciaAsync(idConstancia, idCuenta, cancellationToken);
 
             if (pdf is null || pdf.Length == 0)
             {

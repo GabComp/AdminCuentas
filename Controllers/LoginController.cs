@@ -298,15 +298,28 @@ namespace PrototipoComapa.Controllers
                         return ErrorGenerico("El código de verificación es inválido o expiró. Solicita uno nuevo.");
                     }
 
+                    // Agotados los intentos el código deja de servir, aunque después
+                    // llegue el correcto.
+                    if (otp.Intentos >= OtpMaxIntentos)
+                    {
+                        _cache.Remove(claveOtp);
+                        return ErrorGenerico("Demasiados intentos. Solicita un nuevo código.");
+                    }
+
                     if (!string.Equals(otp.Codigo, request.CODIGO.Trim(), StringComparison.Ordinal))
                     {
                         var nuevosIntentos = otp.Intentos + 1;
-                        _cache.Set(claveOtp, otp with { Intentos = nuevosIntentos }, TimeSpan.FromMinutes(OtpTtlMinutos));
 
-                        return ErrorGenerico(
-                            nuevosIntentos >= OtpMaxIntentos
-                                ? "Demasiados intentos. Solicita un nuevo código."
-                                : "El código de verificación es incorrecto.");
+                        if (nuevosIntentos >= OtpMaxIntentos)
+                        {
+                            _cache.Remove(claveOtp);
+                            return ErrorGenerico("Demasiados intentos. Solicita un nuevo código.");
+                        }
+
+                        // Se conserva la expiración original del código.
+                        _cache.Set(claveOtp, otp with { Intentos = nuevosIntentos }, new DateTimeOffset(otp.Expira, TimeSpan.Zero));
+
+                        return ErrorGenerico("El código de verificación es incorrecto.");
                     }
 
                     _cache.Remove(claveOtp);

@@ -39,6 +39,9 @@ function PrimerValor {
     return ""
 }
 
+if ([string]::IsNullOrWhiteSpace($ResendApiKey)) { $ResendApiKey = $secretos["Resend:ApiKey"] }
+if ([string]::IsNullOrWhiteSpace($ResendFrom)) { $ResendFrom = $secretos["Resend:From"] }
+
 $apiKey = $secretos["ApiSettings:RecibosApiKey"]
 $loginUser = $secretos["ApiSettings:RecibosLoginUser"]
 $loginPassword = $secretos["ApiSettings:RecibosLoginPassword"]

@@ -48,8 +48,13 @@ namespace AdministradorDeCuentas.Controllers
             public string Nombre { get; set; } = string.Empty;
             public decimal Adeudo { get; set; }
             public bool TieneNegociacion { get; set; }
+            public bool PagoEnProceso { get; set; }
             public string Mensaje { get; set; } = string.Empty;
         }
+
+        private const string MensajePagoEnProceso =
+            "Ya hay un pago en línea de esta cuenta que se está aplicando. " +
+            "No vuelvas a pagar; si tienes dudas comunícate al (834) 318 72 00.";
 
         [HttpPost("obtener-adeudo")]
         [EnableRateLimiting("consulta-adeudo")]
@@ -86,7 +91,8 @@ namespace AdministradorDeCuentas.Controllers
                 Nombre = EnmascararNombre(adeudo.Nombre),
                 Adeudo = adeudo.Adeudo,
                 TieneNegociacion = adeudo.TieneNegociacion,
-                Mensaje = adeudo.Mensaje
+                PagoEnProceso = adeudo.PagoEnProceso,
+                Mensaje = adeudo.PagoEnProceso ? MensajePagoEnProceso : adeudo.Mensaje
             });
         }
 
@@ -168,6 +174,21 @@ namespace AdministradorDeCuentas.Controllers
                 });
             }
 
+            // La cuenta ya tiene un cobro de EVO sin aplicar: abrir otro checkout
+            // podría cobrar dos veces el mismo adeudo.
+            if (adeudo.PagoEnProceso)
+            {
+                _logger.LogWarning(
+                    "Se bloqueó el inicio de pago para la cuenta {Cuenta}: ya tiene un pago en proceso.",
+                    request.Cuenta);
+
+                return Conflict(new
+                {
+                    exito = false,
+                    mensaje = MensajePagoEnProceso
+                });
+            }
+
             var scriptUrl = _configuration["Evo:CheckoutScriptUrl"];
 
             if (string.IsNullOrWhiteSpace(scriptUrl))
@@ -231,11 +252,6 @@ namespace AdministradorDeCuentas.Controllers
                     CreadoEn = DateTime.UtcNow
                 };
 
-                var esHosting = string.Equals(
-                    pendiente.Servidor,
-                    "hosting",
-                    StringComparison.OrdinalIgnoreCase);
-
                 var registro = await _recibos.RegistrarIntentoAsync(
                     new RegistrarIntentoRequest
                     {
@@ -250,28 +266,30 @@ namespace AdministradorDeCuentas.Controllers
                     },
                     cancellationToken);
 
-                if (!registro.Exito && esHosting)
-                {
-                    _logger.LogWarning(
-                        "No se pudo registrar el intento de contingencia para la cuenta {Cuenta}: {Mensaje}",
-                        request.Cuenta,
-                        registro.Mensaje);
-
-                    return StatusCode(StatusCodes.Status502BadGateway, new
-                    {
-                        exito = false,
-                        mensaje = registro.Mensaje
-                    });
-                }
-
+                // Sin intento registrado no se abre el checkout, en ningún modo:
+                // la API responde 409 si la cuenta ya tiene un cobro sin aplicar y
+                // 503 si no pudo guardar el intento; un cobro sin registro no
+                // aparecería en la conciliación (vw_PagoLinea_PorRevisar).
+                // La sesión de EVO ya creada expira sola sin cobrar.
                 if (!registro.Exito)
                 {
-                    // En modo Comapa el registro previo es informativo: la aplicación
-                    // definitiva se hace con AplicarPago al retorno.
                     _logger.LogWarning(
-                        "No se pudo registrar el intento de pago para la cuenta {Cuenta} en modo Comapa: {Mensaje}",
+                        "No se pudo registrar el intento de pago para la cuenta {Cuenta} ({Servidor}): {Mensaje}",
                         request.Cuenta,
+                        pendiente.Servidor,
                         registro.Mensaje);
+
+                    return StatusCode(
+                        registro.Conflicto
+                            ? StatusCodes.Status409Conflict
+                            : StatusCodes.Status502BadGateway,
+                        new
+                        {
+                            exito = false,
+                            mensaje = registro.Conflicto
+                                ? MensajePagoEnProceso
+                                : registro.Mensaje
+                        });
                 }
 
                 HttpContext.Session.SetString(

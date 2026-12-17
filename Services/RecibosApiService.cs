@@ -104,7 +104,8 @@ namespace AdministradorDeCuentas.Services
                     KeyPago = adeudo.KeyPago ?? string.Empty,
                     IdOrdenCompra = adeudo.IdOrdenCompra ?? string.Empty,
                     IdSaldo = adeudo.IdSaldo ?? 0,
-                    Servidor = adeudo.Servidor ?? "comapa"
+                    Servidor = adeudo.Servidor ?? "comapa",
+                    PagoEnProceso = adeudo.PagoEnProceso == true
                 };
             }
             catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -168,7 +169,11 @@ namespace AdministradorDeCuentas.Services
             }
         }
 
-        public async Task<(bool Exito, string Mensaje)> RegistrarIntentoAsync(
+        /// <summary>
+        /// Registra el intento antes de abrir el checkout. Conflicto = true cuando la
+        /// API responde 409 porque la cuenta ya tiene un cobro sin aplicar.
+        /// </summary>
+        public async Task<(bool Exito, string Mensaje, bool Conflicto)> RegistrarIntentoAsync(
             RegistrarIntentoRequest request,
             CancellationToken cancellationToken)
         {
@@ -189,10 +194,11 @@ namespace AdministradorDeCuentas.Services
                         request.COrdenCompra);
 
                     return (false, ExtraerMensaje(body)
-                        ?? "No fue posible registrar el intento de pago.");
+                        ?? "No fue posible registrar el intento de pago.",
+                        response.StatusCode == System.Net.HttpStatusCode.Conflict);
                 }
 
-                return (true, string.Empty);
+                return (true, string.Empty, false);
             }
             catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -200,7 +206,7 @@ namespace AdministradorDeCuentas.Services
                     "Tiempo de espera agotado al registrar el intento de la orden {Orden}.",
                     request.COrdenCompra);
 
-                return (false, "El registro del intento de pago tardó demasiado. Intenta de nuevo.");
+                return (false, "El registro del intento de pago tardó demasiado. Intenta de nuevo.", false);
             }
             catch (Exception ex)
             {
@@ -209,7 +215,7 @@ namespace AdministradorDeCuentas.Services
                     "No fue posible registrar el intento de la orden {Orden}.",
                     request.COrdenCompra);
 
-                return (false, "No fue posible conectar con el servicio de pagos.");
+                return (false, "No fue posible conectar con el servicio de pagos.", false);
             }
         }
 

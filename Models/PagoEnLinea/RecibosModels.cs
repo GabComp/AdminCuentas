@@ -31,6 +31,11 @@ namespace AdministradorDeCuentas.Models.PagoEnLinea
 
         [JsonPropertyName("servidor")]
         public string? Servidor { get; set; }
+
+        // La API marca la cuenta cuando ya existe un cobro de EVO sin aplicar
+        // (COBRADO o ERROR). Mientras tanto no debe abrirse otro checkout.
+        [JsonPropertyName("pago_en_proceso")]
+        public bool? PagoEnProceso { get; set; }
     }
 
     public sealed class AdeudoResult
@@ -45,6 +50,7 @@ namespace AdministradorDeCuentas.Models.PagoEnLinea
         public string IdOrdenCompra { get; init; } = string.Empty;
         public int IdSaldo { get; init; }
         public string Servidor { get; init; } = string.Empty;
+        public bool PagoEnProceso { get; init; }
 
         public static AdeudoResult Error(string mensaje) => new()
         {

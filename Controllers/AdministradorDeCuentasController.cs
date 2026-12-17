@@ -381,10 +381,33 @@ namespace AdministradorDeCuentas.Controllers
                         });
                     }
 
+                    // Agotados los intentos el código deja de servir, aunque después
+                    // llegue el correcto.
+                    if (otp.Intentos >= OtpMaxIntentos)
+                    {
+                        _cache.Remove(claveOtp);
+
+                        return Json(new ActionsCuentasResponse
+                        {
+                            Exito = false,
+                            Mensaje = "Demasiados intentos. Solicita un nuevo código.",
+                            Datos = new List<ACTIONS_USUARIO_WEB_CUENTAResult>()
+                        });
+                    }
+
                     if (!string.Equals(otp.Codigo, request.CODIGO.Trim(), StringComparison.Ordinal))
                     {
                         var nuevosIntentos = otp.Intentos + 1;
-                        _cache.Set(claveOtp, otp with { Intentos = nuevosIntentos }, TimeSpan.FromMinutes(OtpTtlMinutos));
+
+                        if (nuevosIntentos >= OtpMaxIntentos)
+                        {
+                            _cache.Remove(claveOtp);
+                        }
+                        else
+                        {
+                            // Se conserva la expiración original del código.
+                            _cache.Set(claveOtp, otp with { Intentos = nuevosIntentos }, new DateTimeOffset(otp.Expira, TimeSpan.Zero));
+                        }
 
                         return Json(new ActionsCuentasResponse
                         {

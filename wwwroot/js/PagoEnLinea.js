@@ -171,6 +171,16 @@
                         .addClass('alert-warning')
                         .html('<i class="fas fa-circle-info me-1"></i> Acude a la sucursal para regularizar tu cuenta.');
                     mostrarMensaje('La cuenta tiene una negociación activa.', 'warning');
+                } else if (data.pagoEnProceso) {
+                    // Ya existe un cobro de EVO sin aplicar: no se permite pagar otra vez.
+                    const avisoProceso = data.mensaje ||
+                        'Ya hay un pago en línea de esta cuenta que se está aplicando. No vuelvas a pagar.';
+                    $estado.text(avisoProceso);
+                    $bloquePago
+                        .removeClass('alert-info alert-success')
+                        .addClass('alert-warning')
+                        .html('<i class="fas fa-hourglass-half me-1"></i> ' + $('<div>').text(avisoProceso).html());
+                    mostrarMensaje(avisoProceso, 'warning');
                 } else if (monto > 0) {
                     if (pagoHabilitado) {
                         $estado.text('Puedes realizar el pago con tarjeta de crédito o débito.');
